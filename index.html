@@ -662,6 +662,7 @@ const GRUPOS_LABEL = {
   'jacobino':   'Jacobino',
   'redondo':    'Redondo',
   'corazon':    'Corazón',
+  'estrella':   'Estrella',
   'cuadrado':   'Cuadrado',
   'plancha':    'Plancha',
   'barra':      'Barra Napolitana',
@@ -675,6 +676,7 @@ const FORMATOS = {
     {grupo:'jacobino', items:[{id:'individual', label:'Individual', sub:'1 porción'}]},
     {grupo:'redondo',  items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'},{id:'12',label:'12 in',sub:'20-25 porciones'},{id:'14',label:'14 in',sub:'40-50 porciones'}]},
     {grupo:'corazon',  items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'},{id:'12',label:'12 in',sub:'20-25 porciones'}]},
+    {grupo:'estrella', items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'},{id:'12',label:'12 in',sub:'20-25 porciones'}]},
     {grupo:'cuadrado', items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'},{id:'12',label:'12 in',sub:'20-25 porciones'}]},
     {grupo:'plancha',  items:[{id:'p25',label:'¼ Plancha',sub:'~25 porciones'},{id:'p50',label:'½ Plancha',sub:'~50 porciones'},{id:'p70',label:'¾ Plancha',sub:'~70 porciones'},{id:'p100',label:'1 Plancha',sub:'~100 porciones'}]},
 
@@ -689,6 +691,7 @@ const FORMATOS = {
   zanahoria: [
     {grupo:'redondo',    items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'},{id:'12',label:'12 in',sub:'20-25 porciones'}]},
     {grupo:'corazon',    items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'}]},
+    {grupo:'estrella',   items:[{id:'6',label:'6 in',sub:'4-5 porciones'},{id:'8',label:'8 in',sub:'8-10 porciones'},{id:'10',label:'10 in',sub:'12-15 porciones'}]},
     {grupo:'planchazan', items:[{id:'p25',label:'¼ Plancha',sub:'~25 porciones'},{id:'p50',label:'½ Plancha',sub:'~50 porciones'},{id:'p70',label:'¾ Plancha',sub:'~70 porciones'},{id:'p100',label:'1 Plancha',sub:'~100 porciones'}]}
   ]
 };
@@ -1403,7 +1406,7 @@ function renderBuilder(){
       </div>`:'' }
 
       <!-- Doble pan option -->
-      ${b.fmtTamano&&(b.fmtGrupo==='redondo'||b.fmtGrupo==='corazon'||b.fmtGrupo==='cuadrado')&&b.sabor!=='3 Leches'&&b.sabor!=='3 Leches Chocolate'?`
+      ${b.fmtTamano&&(b.fmtGrupo==='redondo'||b.fmtGrupo==='corazon'||b.fmtGrupo==='estrella'||b.fmtGrupo==='cuadrado')&&b.sabor!=='3 Leches'&&b.sabor!=='3 Leches Chocolate'?`
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.6rem;cursor:pointer;background:#EEF1FB;border-radius:8px;padding:10px 12px" onclick="b.doblePan=!b.doblePan;renderBuilder()">
         <div style="width:22px;height:22px;border-radius:5px;border:2px solid ${b.doblePan?'var(--navy)':'var(--border)'};background:${b.doblePan?'var(--navy)':'white'};display:flex;align-items:center;justify-content:center;flex-shrink:0">
           ${b.doblePan?'<span style="color:white;font-size:0.8rem">✓</span>':''}
@@ -2055,7 +2058,7 @@ function bAddToCart(){
         if(!pd.crema){toast('⚠️','Elige la crema base del '+cfgCheck.pisos[i]);return;}
       }
     }
-    if((b.fmtGrupo==='redondo'||b.fmtGrupo==='cuadrado'||b.fmtGrupo==='corazon'||b.fmtGrupo==='barra'||b.fmtGrupo==='jacobino')&&!b.cremaBase){toast('⚠️','Elige la crema base');return;}
+    if((b.fmtGrupo==='redondo'||b.fmtGrupo==='cuadrado'||b.fmtGrupo==='corazon'||b.fmtGrupo==='estrella'||b.fmtGrupo==='barra'||b.fmtGrupo==='jacobino')&&!b.cremaBase){toast('⚠️','Elige la crema base');return;}
     if(b.fmtGrupo==='barra'&&(!b.barraSabores||!b.barraSabores.length)){toast('⚠️','Elige al menos 1 sabor para la barra');return;}
     // Name
     if(b.fmtGrupo==='barra')name=`Barra ${b.barraSabores.join(' + ')}`;
