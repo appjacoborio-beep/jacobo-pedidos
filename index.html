@@ -3977,6 +3977,78 @@ function printReferencia(folio,fechaPedido,modo){
   if(win){win.document.write(pw);win.document.close();}
   else toast('⚠️','El navegador bloqueó la ventana de impresión');
 }
+// ══ DIBUJO DE PORCIONES (solo para la nota impresa; se arma al imprimir, no se guarda) ══
+var _dpN=0;
+function _dpPersonas(r){return r[0]===r[1]?r[0]+' personas':r[0]+' a '+r[1]+' personas';}
+function _dpPath(f){
+  if(f==='corazon')return 'M50 90 C10 62 4 36 22 22 C35 12 47 18 50 31 C53 18 65 12 78 22 C96 36 90 62 50 90 Z';
+  if(f==='estrella'){var p=[];for(var i=0;i<10;i++){var r=i%2?20:46,a=-Math.PI/2+i*Math.PI/5;p.push((50+r*Math.cos(a)).toFixed(1)+' '+(54+r*Math.sin(a)).toFixed(1));}return 'M'+p.join(' L')+' Z';}
+  return 'M50 6 A44 44 0 1 1 49.9 6 Z';
+}
+function _dpLineas(n,cy){
+  var h='';for(var i=0;i<n;i++){var a=2*Math.PI*i/n-Math.PI/2;h+='<line x1="50" y1="'+cy+'" x2="'+(50+90*Math.cos(a)).toFixed(1)+'" y2="'+(cy+90*Math.sin(a)).toFixed(1)+'"/>';}
+  return h;
+}
+function _dpSvg(f,n,modo,px){
+  var id='dp'+(++_dpN),P=_dpPath(f),cy=f==='estrella'?54:(f==='corazon'?52:50),A='#1866D6';
+  var h='<svg viewBox="0 0 100 100" width="'+px+'" height="'+px+'" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="'+id+'"><path d="'+P+'"/></clipPath></defs>'+
+    '<path d="'+P+'" fill="#fff" stroke="'+A+'" stroke-width="2.5"/>';
+  if(modo==='alto'){
+    var ext=Math.ceil(n*2/3),inn=n-ext;
+    h+='<g clip-path="url(#'+id+')" stroke="'+A+'" stroke-width="1">'+_dpLineas(ext,cy)+'</g>'+
+       '<g transform="translate(25 '+(cy/2)+') scale(.5)"><path d="'+P+'" fill="#fff" stroke="'+A+'" stroke-width="4"/>'+
+       (inn>=2?'<g clip-path="url(#'+id+')" stroke="'+A+'" stroke-width="2">'+_dpLineas(inn,cy)+'</g>':'')+'</g>';
+  } else {
+    h+='<g clip-path="url(#'+id+')" stroke="'+A+'" stroke-width="'+(n>30?.7:1)+'">'+_dpLineas(n,cy)+'</g>';
+    if(modo==='aro')h+='<circle cx="50" cy="50" r="17" fill="#fff" stroke="'+A+'" stroke-width="2.5"/>';
+  }
+  return h+'</svg>';
+}
+function _dpRect(n,px,grid){
+  var g=grid||{8:[8,1],20:[5,4],40:[8,5],50:[10,5],70:[10,7],90:[10,9],100:[10,10]}[n]||[10,5],c=g[0],r=g[1],A='#1866D6';
+  var cw=90/c,ch=Math.min(cw,90/r),w=90,hh=Math.max(ch*r,18),x=5,y=(100-hh)/2,h='<svg viewBox="0 0 100 100" width="'+px*1.25+'" height="'+px+'" xmlns="http://www.w3.org/2000/svg"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+hh+'" fill="#fff" stroke="'+A+'" stroke-width="2.5" rx="3"/><g stroke="'+A+'" stroke-width="1">';
+  for(var i=1;i<c;i++)h+='<line x1="'+(x+i*w/c)+'" y1="'+y+'" x2="'+(x+i*w/c)+'" y2="'+(y+hh)+'"/>';
+  for(var j=1;j<r;j++)h+='<line x1="'+x+'" y1="'+(y+j*hh/r)+'" x2="'+(x+w)+'" y2="'+(y+j*hh/r)+'"/>';
+  return h+'</g></svg>';
+}
+function dibujoPorciones(linea){
+  var t=String(linea||'').replace(/^\s*\[?\d+\]?\s*/,'');
+  var head=t.split(' — ')[0].split('|')[0].replace(/\s*×\d+\s*$/,'').trim();
+  var alto=/PASTEL ALTO/i.test(t),PX=60,m,fig='',cap='';
+  var BASE={6:[4,5],8:[8,10],10:[12,15],12:[20,25],14:[40,50]};
+  var DUP=function(r){return [r[0]*2,r[1]*2];};
+  if((m=head.match(/·\s*(Redondo|Corazón|Estrella|Cuadrado)\s+(\d+) in/))&&BASE[m[2]]){
+    var f={'Redondo':'redondo','Corazón':'corazon','Estrella':'estrella','Cuadrado':'cuadrado'}[m[1]],r=BASE[m[2]];
+    if(alto)r=DUP(r);
+    if(f==='cuadrado'){fig=_dpRect(r[0],PX,{4:[2,2],8:[4,2],12:[4,3],16:[4,4],20:[5,4],24:[6,4],40:[8,5]}[r[0]]);} else fig=_dpSvg(f,r[0],alto?'alto':'',PX);
+    cap=m[2]+'" · '+_dpPersonas(r);
+  } else if((m=head.match(/·\s*Plancha(?:\s+(?:3 Leches|Zanahoria))?\s+(¼|½|¾|1) Plancha/))){
+    var PL={'¼':[20,25],'½':[50,50],'¾':[70,70],'1':[90,100]},rr=PL[m[1]];
+    fig=_dpRect(rr[0],PX);cap=m[1]+' Plancha · '+_dpPersonas(rr);
+  } else if((m=head.match(/^Pastel de Crepas · (\d+) in/))){
+    var CR={6:[4,6],8:[8,10],10:[10,15],12:[15,20]}[m[1]];
+    if(CR){fig=_dpSvg('redondo',CR[0],'',PX);cap=m[1]+'" · '+_dpPersonas(CR);}
+  } else if(/^Pastel de Crepas · Plancha/.test(head)){
+    fig=_dpRect(100,PX);cap='Plancha · 100 a 120 personas';
+  } else if((m=head.match(/^(Cheesecake|Flan|Chocoflan) · (\d+) in/))){
+    var PY={6:[4,6],8:[7,8],10:[9,10]}[m[2]];
+    if(PY){fig=_dpSvg('redondo',PY[0],'',PX);cap=m[2]+'" · '+_dpPersonas(PY);}
+  } else if(/^(Flan|Chocoflan) · Media Plancha/.test(head)){
+    fig=_dpRect(40,PX);cap='Media Plancha · 40 personas';
+  } else if(/^Barra\b/.test(head)){
+    fig=_dpRect(8,PX);cap='Barra · 8 a 10 personas';
+  } else if((m=head.match(/^Rosca de Reyes \S+ · (Familiar|Grande|Mediana|Chica)/))){
+    var RS={Familiar:25,Grande:16,Mediana:12,Chica:6}[m[1]];
+    fig=_dpSvg('redondo',RS,'aro',PX);cap=m[1]+' · '+RS+' personas';
+  } else if((m=head.match(/(\d) Pisos \((\d+) pers/))){
+    var cfg=PISOS_CONFIG[m[1]==='3'?'3a':(m[2]==='70'?'2b':'2a')],DB={6:8,8:16,10:24,12:40,14:80};
+    var tams=(cfg?cfg.pisos:[]).map(function(x){return parseInt(x.match(/(\d+) in/)[1]);});
+    fig='<div style="display:flex;align-items:flex-end;gap:3px">'+tams.map(function(q){return _dpSvg('redondo',DB[q],'alto',Math.round(q*4.4));}).join('')+'</div>';
+    cap=m[1]+' Pisos · ~'+m[2]+' personas';
+  }
+  if(!fig)return '';
+  return '<div style="text-align:center;flex-shrink:0;padding:0 2px">'+fig+'<div style="font-size:7px;font-weight:700;color:#1B2A6B;line-height:1.2;margin-top:1px;max-width:90px">'+cap+'</div></div>';
+}
 function printNota(folio,fechaPedido,modo){
   const o=orders.find(x=>String(x.folio)===String(folio)&&(!fechaPedido||String(x.fechaPedido||'')===String(fechaPedido)));
   if(!o)return;
@@ -4083,14 +4155,15 @@ function printNota(folio,fechaPedido,modo){
   function renderItem(linea, fs){
     var campos = parseItem(linea);
     if(!campos.length) return '';
-    return '<table style="width:100%;border-collapse:collapse">'+
+    var dib = dibujoPorciones(linea);
+    return (dib?'<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;min-width:0">':'')+'<table style="width:100%;border-collapse:collapse">'+
       campos.map(function(c){
         return '<tr>'+
           '<td style="font-weight:700;font-size:inherit;color:#1B2A6B;padding:2px 8px 2px 2px;white-space:nowrap;vertical-align:top;width:90px">'+c.k+'</td>'+
           '<td style="font-size:inherit;padding:2px 2px;border-bottom:1px solid #ddd;vertical-align:top;line-height:1.5">'+c.v+'</td>'+
         '</tr>';
       }).join('')+
-    '</table>';
+    '</table>'+(dib?'</div>'+dib+'</div>':'');
   }
 
   function renderProds(txt, fs){
