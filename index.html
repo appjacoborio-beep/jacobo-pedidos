@@ -1432,7 +1432,7 @@ function renderBuilder(){
         <div class="chips">${RELLENOS_GRATIS.map(r=>`<div class="chip ${b.rellenosGratis.includes(r)?'selected':''}" onclick="bTogRelGratis('${r}')">${r}</div>`).join('')}</div>
       </div>
       <div class="form-group">
-        <label class="field-label">Relleno de fruta${getPrecio().fresa?' — +$'+getPrecio().fresa:''} (elige uno o varios)</label>
+        <label class="field-label">Relleno de fruta${getPrecio().fresa?' — +$'+getPrecio().fresa:''} (elige uno o varios)${b.fmtGrupo==='plancha'||b.fmtGrupo==='planchazan'?' · El Durazno no se cobra en esta plancha':''}</label>
         <div class="chips">
           ${RELLENOS_FRUTA.map(r=>`<div class="chip ${(Array.isArray(b.rellenoFruta)?b.rellenoFruta.includes(r):b.rellenoFruta===r)?'selected':''}" onclick="bSetRellenoFruta('${r}')">${r}</div>`).join('')}
         </div>
