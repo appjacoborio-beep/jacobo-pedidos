@@ -297,7 +297,7 @@ textarea{resize:vertical;min-height:60px;}
 .empty-title{font-family:'Bebas Neue',sans-serif;font-size:1.25rem;color:var(--navy);letter-spacing:0.04em;margin-bottom:3px;}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:500;display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity 0.2s;}
 #edit-modal{z-index:400;}
-#img-modal,#color-modal,#color-view-modal{z-index:650;}
+#img-modal,#color-modal,#color-view-modal,#pos-az-modal{z-index:650;}
 #entrega-pago-modal{z-index:700;}
 .modal-overlay.open{opacity:1;pointer-events:all;}
 .modal-box{background:var(--card);border-radius:12px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;}
@@ -570,6 +570,13 @@ textarea{resize:vertical;min-height:60px;}
 </div>
 
 <!-- COLOR MODAL -->
+<div class="modal-overlay" id="pos-az-modal">
+  <div class="modal-box">
+    <div class="modal-header"><span class="modal-title">🖨️ Posición de la impresión</span><button class="modal-close" onclick="closePosAzucar()">✕</button></div>
+    <div class="modal-body" id="pos-az-body"></div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="color-modal">
   <div class="modal-box">
     <div class="modal-header"><span class="modal-title">🎨 Elegir color</span><button class="modal-close" onclick="closeColorPicker()">✕</button></div>
@@ -1217,7 +1224,7 @@ function editCartItem(i){
   b.colores=Array.isArray(item._colores)?item._colores.map(function(c){return{...c};}):[];
   b.fondantDesc=item._fondantDesc||'';b.floresDesc=item._floresDesc||'';
   b.alergias=item._alergias||'';b.notas=item._notas||'';b.qty=item.qty||1;
-  b.photos=Array.isArray(item.photos)?[...item.photos]:(item.photo&&item.photo.startsWith('http')?[item.photo]:[]);b.azucarPhotos=Array.isArray(item.azucarPhotos)?[...item.azucarPhotos]:[];b.depositoCobrado=item._depositoCobrado||false;b.doblePan=item._doblePan||false;
+  b.photos=Array.isArray(item.photos)?[...item.photos]:(item.photo&&item.photo.startsWith('http')?[item.photo]:[]);b.azucarPhotos=Array.isArray(item.azucarPhotos)?[...item.azucarPhotos]:[];b.azucarPos=Array.isArray(item.azucarPos)?[...item.azucarPos]:[];b.depositoCobrado=item._depositoCobrado||false;b.doblePan=item._doblePan||false;
   cart.splice(i,1);renderCart();renderBuilder();
   document.getElementById('builder-overlay').classList.add('open');document.body.style.overflow='hidden';
 }
@@ -1266,7 +1273,7 @@ function bReset(){
      cremaBase:'',rellenosGratis:[],rellenosCosto:{},rellenoFruta:'',rellenoCustom:'',
      postProduct:'',postFmt:'',postFmtLabel:'',cupcakeSabor:'',
      miniProduct:'',miniVariant:'',panDesc:'',roscaTipo:'',roscaRelleno:'',roscaTam:'',
-     mensaje:'',tema:'',colores:[],alergias:'',notas:'',fondantDesc:'',floresDesc:'',photos:[],azucarPhotos:[],
+     mensaje:'',tema:'',colores:[],alergias:'',notas:'',fondantDesc:'',floresDesc:'',photos:[],azucarPhotos:[],azucarPos:[],
      qty:1,nota:'',photo:null};
 }
 function openReplaceBuilder(idx){
@@ -1980,6 +1987,8 @@ function renderBAzucar(){
     html+='<div class="photo-thumb-wrap">';
     html+='<img src="'+url+'" onclick="openImgModal(this.src,\'Impresión Azúcar '+(i+1)+'\')" onerror="this.style.display=\'none\'" alt="Impresión">';
     html+='<button class="photo-thumb-del" onclick="bRemoveAzucar('+i+')">&#x2715;</button>';
+    var _q=(b.azucarPos||[])[i];
+    html+='<div onclick="abrirPosAzucar('+i+')" style="position:absolute;left:0;right:0;bottom:0;background:'+(_q&&(_q.p||_q.n)?'var(--navy)':'#C0392B')+';color:#fff;font-size:9px;font-weight:700;text-align:center;border-radius:0 0 8px 8px;padding:3px 1px;cursor:pointer;line-height:1.15">'+(_q&&(_q.p||_q.n)?(_q.p||'Ver indicaciones'):'¿Dónde va?')+'</div>';
     html+='</div>';
   });
   html+='<button class="photo-add-btn" onclick="document.getElementById(\'b-azucar-input\').click()">';
@@ -2008,8 +2017,10 @@ async function bHandleAzucar(e){
     if(data.secure_url){
       if(!Array.isArray(b.azucarPhotos))b.azucarPhotos=[];
       b.azucarPhotos.push(data.secure_url);
+      b.azucarPos[b.azucarPhotos.length-1]=null;
       renderBAzucar();
       toast('✓','Impresión subida ✅');
+      abrirPosAzucar(b.azucarPhotos.length-1);
     } else {toast('❌','No se pudo subir la imagen. El pedido se puede guardar sin ella.');}
   }catch(err){
     clearTimeout(_timeout4);
@@ -2020,8 +2031,35 @@ async function bHandleAzucar(e){
 function bRemoveAzucar(i){
   if(!Array.isArray(b.azucarPhotos))return;
   b.azucarPhotos.splice(i,1);
+  if(Array.isArray(b.azucarPos))b.azucarPos.splice(i,1);
   renderBAzucar();
 }
+var POS_AZUCAR=['Arriba (tapa)','Al frente','Lateral izquierdo','Lateral derecho','Arriba parada','Arriba acostada','Al centro'];
+var _posAz={i:0,p:'',n:''};
+function abrirPosAzucar(i){
+  var q=(b.azucarPos||[])[i]||{};
+  _posAz={i:i,p:q.p||'',n:q.n||''};
+  renderPosAzucar();
+  document.getElementById('pos-az-modal').classList.add('open');
+}
+function renderPosAzucar(){
+  var body=document.getElementById('pos-az-body');if(!body)return;
+  var u=(b.azucarPhotos||[])[_posAz.i]||'';
+  body.innerHTML='<div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><img src="'+u+'" style="width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid var(--border)" alt="Impresión"><div style="font-size:0.82rem;font-weight:700;color:var(--navy)">¿En qué parte del pastel va esta impresión?</div></div>'+
+    '<div class="chips">'+POS_AZUCAR.map(function(x,k){return '<div class="chip '+(_posAz.p===x?'selected':'')+'" onclick="elegirPosAzucar('+k+')">'+x+'</div>';}).join('')+'</div>'+
+    '<label class="field-label" style="margin-top:10px">Indicaciones'+(_posAz.p?' (opcional)':' (obligatorio si no va en ninguna opción)')+'</label>'+
+    '<textarea placeholder="Si va en otro lugar, explicar dónde. También: tamaño, orientación, recorte, cuántas hojas..." oninput="_posAz.n=this.value" style="min-height:60px">'+bEsc(_posAz.n)+'</textarea>'+
+    '<button class="btn-primary" style="margin-top:10px;width:100%" onclick="guardarPosAzucar()">Guardar</button>';
+}
+function elegirPosAzucar(k){_posAz.p=(_posAz.p===POS_AZUCAR[k])?'':POS_AZUCAR[k];renderPosAzucar();}
+function guardarPosAzucar(){
+  if(!_posAz.p&&!_posAz.n.trim()){toast('⚠️','Elige una opción o escribe dónde va la impresión');return;}
+  if(!Array.isArray(b.azucarPos))b.azucarPos=[];
+  b.azucarPos[_posAz.i]={p:_posAz.p,n:_posAz.n.trim()};
+  closePosAzucar();
+  renderBAzucar();
+}
+function closePosAzucar(){document.getElementById('pos-az-modal').classList.remove('open');}
 
 function bAddToCart(){
   let name='',details='';
@@ -2141,6 +2179,7 @@ function bAddToCart(){
   if(b.alergias)details+=`⚠️ ${b.alergias}\n`;
   if(b.fondantDesc&&b.fondantDesc.trim())details+=`🧸 Fondant: ${b.fondantDesc.trim()}\n`;
   if(b.floresDesc&&b.floresDesc.trim())details+=`🌸 Flores: ${b.floresDesc.trim()}\n`;
+  if(b.adicionales&&b.adicionales['imp-azucar']>0)(b.azucarPhotos||[]).forEach(function(u,i){var q=(b.azucarPos||[])[i];if(q&&(q.p||q.n))details+='🖨️ Impresión '+(i+1)+': '+(q.p||'Otra posición')+(q.n?(q.p?' · ':': ')+q.n.replace(/\s*\|\s*/g,' / ').replace(/\s+\u2014\s+/g,' - ').replace(/\s+/g,' '):'')+'\n';});
   if(b.notas)details+=`📝 ${b.notas}\n`;
   if(b.nota)details+=`Nota: ${b.nota}`;
   const aKeys=Object.keys(b.adicionales||{});
@@ -2155,7 +2194,8 @@ function bAddToCart(){
     const aStr=partesCatalogo.concat(partesOtros).join(', ');
     details+=`\nAdicionales: ${aStr}`;
   }
-  const item={name,qty:b.qty,details:details.trim(),photo:b.photo||null,_cat:b.cat,_sabor:b.sabor,_saborEspecial:b.saborEspecial,_fmtGrupo:b.fmtGrupo,_fmtTamano:b.fmtTamano,_fmtLabel:b.fmtLabel,_pisosCombo:b.pisosCombo,_pisosData:[...b.pisosData],_comboSabores:[...b.comboSabores],_barraSabores:[...(b.barraSabores||[])],_cremaBase:b.cremaBase,_rellenosGratis:[...b.rellenosGratis],_rellenosCosto:{...b.rellenosCosto},_rellenoFruta:b.rellenoFruta,_rellenoCustom:b.rellenoCustom,_crepaFmt:b.crepaFmt,_crepaRelleno:b.crepaRelleno,_crepaRellenoCustom:b.crepaRellenoCustom,_crepaMermelada:b.crepaMermelada,_postProduct:b.postProduct,_roscaTipo:b.roscaTipo,_roscaRelleno:b.roscaRelleno,_roscaTam:b.roscaTam,_postFmt:b.postFmt,_postFmtLabel:b.postFmtLabel,_cupcakeSabor:b.cupcakeSabor,_miniProduct:b.miniProduct,_miniVariant:b.miniVariant,_panDesc:b.panDesc,_adicionales:{...b.adicionales},_otrosAdicionales:(b.otrosAdicionales||[]).map(o=>({...o})),_mensaje:b.mensaje,_tema:b.tema,_fondantDesc:b.fondantDesc,_floresDesc:b.floresDesc,_colores:Array.isArray(b.colores)?b.colores.map(function(c){return{...c};}):[],_alergias:b.alergias,_notas:b.notas,_depositoCobrado:b.depositoCobrado,_doblePan:b.doblePan,photos:Array.isArray(b.photos)?[...b.photos]:[],azucarPhotos:Array.isArray(b.azucarPhotos)?[...b.azucarPhotos]:[]};
+  if(b.adicionales&&b.adicionales['imp-azucar']>0){var _sp=(b.azucarPhotos||[]).findIndex(function(u,i){var q=(b.azucarPos||[])[i];return !(q&&(q.p||q.n));});if(_sp>=0){toast('⚠️','Indica en qué parte del pastel va la impresión de azúcar');abrirPosAzucar(_sp);return;}}
+  const item={name,qty:b.qty,details:details.trim(),photo:b.photo||null,_cat:b.cat,_sabor:b.sabor,_saborEspecial:b.saborEspecial,_fmtGrupo:b.fmtGrupo,_fmtTamano:b.fmtTamano,_fmtLabel:b.fmtLabel,_pisosCombo:b.pisosCombo,_pisosData:[...b.pisosData],_comboSabores:[...b.comboSabores],_barraSabores:[...(b.barraSabores||[])],_cremaBase:b.cremaBase,_rellenosGratis:[...b.rellenosGratis],_rellenosCosto:{...b.rellenosCosto},_rellenoFruta:b.rellenoFruta,_rellenoCustom:b.rellenoCustom,_crepaFmt:b.crepaFmt,_crepaRelleno:b.crepaRelleno,_crepaRellenoCustom:b.crepaRellenoCustom,_crepaMermelada:b.crepaMermelada,_postProduct:b.postProduct,_roscaTipo:b.roscaTipo,_roscaRelleno:b.roscaRelleno,_roscaTam:b.roscaTam,_postFmt:b.postFmt,_postFmtLabel:b.postFmtLabel,_cupcakeSabor:b.cupcakeSabor,_miniProduct:b.miniProduct,_miniVariant:b.miniVariant,_panDesc:b.panDesc,_adicionales:{...b.adicionales},_otrosAdicionales:(b.otrosAdicionales||[]).map(o=>({...o})),_mensaje:b.mensaje,_tema:b.tema,_fondantDesc:b.fondantDesc,_floresDesc:b.floresDesc,_colores:Array.isArray(b.colores)?b.colores.map(function(c){return{...c};}):[],_alergias:b.alergias,_notas:b.notas,_depositoCobrado:b.depositoCobrado,_doblePan:b.doblePan,photos:Array.isArray(b.photos)?[...b.photos]:[],azucarPhotos:Array.isArray(b.azucarPhotos)?[...b.azucarPhotos]:[],azucarPos:Array.isArray(b.azucarPos)?[...b.azucarPos]:[]};
 
   if(replacingProductIndex!==null){
     const idx=replacingProductIndex;
@@ -2629,6 +2669,7 @@ function openBitacoraTipo(dateStr,tipo){
   document.getElementById('bitacora-body').innerHTML=lista.length?lista.map(function(o){
     var m=String(o.productos||'').match(esFondant?/(?:🎭|🧸) Fondant: ([^\n|]+)/:/Impresión Azúcar[^\n|]*/i);
     var detalle=esFondant?(m?m[1].trim():''):(m?'Impresión de azúcar solicitada':'');
+    if(!esFondant){var _ps=[];String(o.productos||'').replace(/🖨️ Impresión (\d+): ([^|]*)/g,function(_,n,t){_ps.push('Impresión '+n+': '+t.trim());return '';});if(_ps.length)detalle=_ps.join(' · ');}
     return '<div style="padding:10px 0;border-bottom:1px solid var(--border)">'+
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">'+
         '<span style="font-size:0.68rem;font-weight:700;color:var(--navy);background:var(--navy-faint);padding:2px 6px;border-radius:5px">Folio '+String(o.folio).padStart(4,'0')+'</span>'+
