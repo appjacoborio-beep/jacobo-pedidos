@@ -3881,8 +3881,12 @@ function imprimirListaDia(dateStr,soloDomicilio){
     let h='<tbody class="bd"><tr class="bh"><td colspan="'+nCols+'" style="background:'+color+'">'+titulo+' &nbsp;·&nbsp; '+n+(b.k===-1?' pedido(s)':' / '+LIMITE_PEDIDOS_HORA)+estado+'</td></tr>';
     b.items.forEach(function(o,idx){
       const prodsArr=String(o.productos||'').split(' || ').filter(Boolean);
-      const nombreProd=(prodsArr[0]||'').split(' — ')[0].replace(/^\[\d+\]\s*/,'').replace(/\s*×\d+\s*$/,'').trim();
-      const extra=prodsArr.length>1?' (+'+(prodsArr.length-1)+' más)':'';
+      const prodHtml=prodsArr.map(function(t){
+        const k=t.indexOf(' — ');
+        const cab=(k<0?t:t.slice(0,k)).replace(/^\[\d+\]\s*/,'').trim();
+        const det=k<0?'':t.slice(k+3).split(' | ').map(function(x){return x.trim();}).filter(Boolean).join(' · ');
+        return '<div style="margin-bottom:3px"><b>'+eHtml(cab)+'</b>'+(det?'<div style="color:#444;font-size:10px;line-height:1.3">'+eHtml(det)+'</div>':'')+'</div>';
+      }).join('');
       const sobre=b.k!==-1&&idx>=LIMITE_PEDIDOS_HORA;
       h+='<tr'+(sobre?' style="color:#B91C1C;font-weight:700"':'')+'>'+
         '<td style="width:20px;color:#888">'+(idx+1)+'</td>'+
@@ -3890,7 +3894,7 @@ function imprimirListaDia(dateStr,soloDomicilio){
         '<td>'+(o.hora||'—')+'</td>'+
         '<td>'+eHtml(o.cliente||'')+'</td>'+
         '<td>'+(soloDomicilio?eHtml(o.direccion||''):(o.tipoEntrega==='domicilio'?'🛵 Domicilio':'🏪 Sucursal'))+'</td>'+
-        '<td>'+eHtml(nombreProd+extra)+'</td>'+
+        '<td>'+prodHtml+'</td>'+
         '<td>$'+(parseFloat(o.total)||0).toLocaleString('es-MX')+'</td>'+
         '<td style="width:22px"></td>'+
       '</tr>';
@@ -3910,7 +3914,7 @@ function imprimirListaDia(dateStr,soloDomicilio){
       'th{background:#165B33;color:#fff;text-align:left;padding:6px 8px}'+
       'td{padding:6px 8px;border-bottom:1px solid #ddd}'+
       'tbody.bd tr:nth-child(even){background:#F5F6FA}'+
-      'tbody.bd{break-inside:avoid}'+
+      'tbody.bd{break-inside:auto}tr{break-inside:avoid}'+
       'tr.bh td{color:#fff;font-weight:700;font-size:12px;padding:5px 8px;border-bottom:none}'+
       '@media print{.np{display:none!important}}'+
     '</style></head><body>'+
