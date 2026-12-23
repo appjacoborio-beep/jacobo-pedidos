@@ -670,6 +670,7 @@ const GRUPOS_LABEL = {
   'redondo':    'Redondo',
   'corazon':    'Corazón',
   'estrella':   'Estrella',
+  'rollo':      'Rollo',
   'cuadrado':   'Cuadrado',
   'plancha':    'Plancha',
   'barra':      'Barra Napolitana',
@@ -1326,11 +1327,22 @@ function renderBuilder(){
         <div class="cat-chip ${b.cat==='pan'?'active':''}" onclick="bSetCat('pan')" style="display:inline-flex;align-items:center;gap:3px">${iconSpan(ICON_OREJA,14)} Pan Variado</div>
         <div class="cat-chip ${b.cat==='vitrina'?'active':''}" onclick="bSetCat('vitrina')">✨ Vitrina</div>
         <div class="cat-chip ${b.cat==='rosca'?'active':''}" onclick="bSetCat('rosca')">👑 Rosca de Reyes</div>
+        <div class="cat-chip ${b.cat==='navideno'?'active':''}" onclick="bSetCat('navideno')">🎄 Navideños</div>
       </div>
     </div>
 
-    <!-- ══ PASTELES ══ -->
-    <div style="display:${b.cat==='pastel'?'block':'none'}">
+    <!-- ══ PASTELES (también usado por Navideños > Rollos) ══ -->
+    <div style="display:${b.cat==='pastel'||b.cat==='navideno'?'block':'none'}">
+      <!-- Navideños: Rollos -->
+      ${b.cat==='navideno'?`
+      <div class="step-header"><div class="step-num">1</div><div class="step-title">Rollo navideño · Sabor del pan</div></div>
+      <div class="sabor-grid" style="margin-bottom:0.5rem">
+        ${[['Red Velvet','❤️'],['Vainilla','🍦'],['Chocolate','🍫']].map(x=>`
+          <div class="sabor-card ${b.sabor===x[0]?'selected':''}" onclick="bSelectSabor('${x[0]}',false)">
+            <span class="sabor-icon">${x[1]}</span><div class="sabor-name">${x[0]}</div>
+          </div>`).join('')}
+      </div>`:''}
+      <div style="display:${b.cat==='navideno'?'none':'block'}">
       <!-- Paso 1: Sabor -->
       <div class="step-header"><div class="step-num">1</div><div class="step-title">Sabor</div></div>
       <div class="sabor-grid" style="margin-bottom:0.3rem">
@@ -1345,6 +1357,7 @@ function renderBuilder(){
         <div class="sabor-card ${b.sabor==='Napolitano'?'selected':''}" onclick="bSelectSabor('Napolitano',false)"><span class="sabor-icon">🇮🇹</span><div class="sabor-name">Napolitano</div></div>
       </div>
       <div style="font-size:0.63rem;color:#92400E;margin-bottom:0.5rem">🟡 Sabores en amarillo tienen tamaños y precios especiales</div>
+      </div>
 
       ${b.sabor&&(b.sabor==='Trilogía'||b.sabor==='Combinado')?`
       <div class="form-group" style="margin-bottom:0.5rem">
@@ -1357,7 +1370,7 @@ function renderBuilder(){
       </div>`:''}
 
       <!-- Paso 2: Formato -->
-      ${b.sabor&&(b.sabor!=='Trilogía'&&b.sabor!=='Combinado'||b.comboSabores.length>=2)?`
+      ${b.cat!=='navideno'&&b.sabor&&(b.sabor!=='Trilogía'&&b.sabor!=='Combinado'||b.comboSabores.length>=2)?`
       <div class="step-header"><div class="step-num">2</div><div class="step-title">Formato y tamaño</div></div>
       <div class="formato-box" style="margin-bottom:0.5rem">
         ${fmtGrupos.map(grp=>`
@@ -1820,6 +1833,7 @@ function bSelectSabor(s,esp){
   b.fmtGrupo='';b.fmtTamano='';b.fmtLabel='';
   b.cremaBase='';b.rellenosGratis=[];b.rellenosCosto={};b.rellenoFruta='';b.rellenoCustom='';
   b.comboSabores=[];b.pisosCombo='';b.pisosData=[];
+  if(b.cat==='navideno'){b.fmtGrupo='rollo';b.fmtTamano='rollo';b.fmtLabel='Rollo';}
   renderBuilder();
 }
 
@@ -2080,7 +2094,7 @@ function bAddToCart(){
       details+=`${piso}: ${pd.sabor||'—'} | Base: ${pd.crema||'—'}${rel?' | '+rel:''}\n`;
     });
     details+=`💰 Depósito bases: $${cfg.deposito} — ${b.depositoCobrado?'✅ Cobrado':'⚠️ PENDIENTE DE COBRAR'}\n`;
-  } else if(b.cat==='pastel'){
+  } else if(b.cat==='pastel'||b.cat==='navideno'){
     if(!b.sabor){toast('⚠️','Elige el sabor');return;}
     if(b.sabor==='Combinado'&&b.comboSabores.length!==2){toast('⚠️','Combinado requiere exactamente 2 sabores');return;}
     if(b.sabor==='Trilogía'&&b.comboSabores.length<2){toast('⚠️','Trilogía requiere 2 o 3 sabores');return;}
@@ -2094,11 +2108,12 @@ function bAddToCart(){
         if(!pd.crema){toast('⚠️','Elige la crema base del '+cfgCheck.pisos[i]);return;}
       }
     }
-    if((b.fmtGrupo==='redondo'||b.fmtGrupo==='cuadrado'||b.fmtGrupo==='corazon'||b.fmtGrupo==='estrella'||b.fmtGrupo==='barra'||b.fmtGrupo==='jacobino')&&!b.cremaBase){toast('⚠️','Elige la crema base');return;}
+    if((b.fmtGrupo==='redondo'||b.fmtGrupo==='cuadrado'||b.fmtGrupo==='corazon'||b.fmtGrupo==='estrella'||b.fmtGrupo==='barra'||b.fmtGrupo==='jacobino'||b.fmtGrupo==='rollo')&&!b.cremaBase){toast('⚠️','Elige la crema base');return;}
     if(b.fmtGrupo==='barra'&&(!b.barraSabores||!b.barraSabores.length)){toast('⚠️','Elige al menos 1 sabor para la barra');return;}
     // Name
     if(b.fmtGrupo==='barra')name=`Barra ${b.barraSabores.join(' + ')}`;
     else if(b.fmtGrupo==='jacobino')name=`Jacobino ${b.sabor} (Individual)`;
+    else if(b.fmtGrupo==='rollo')name=`Rollo Navideño ${b.sabor}`;
     else if(b.fmtGrupo==='pisos')name=`Pastel ${b.sabor} · ${PISOS_CONFIG[b.pisosCombo]?.label||'Pisos'}`;
     else name=`Pastel ${b.sabor} · ${GRUPOS_LABEL[b.fmtGrupo]||b.fmtGrupo} ${b.fmtLabel}`;
     if(b.doblePan)details+=`🍞 PASTEL ALTO / DOBLE PAN\n`;
