@@ -1241,7 +1241,7 @@ function editCartItem(i){
   b.rellenoCustom=item._rellenoCustom||'';b.crepaFmt=item._crepaFmt||'';b.crepaRelleno=item._crepaRelleno||'';b.crepaRellenoCustom=item._crepaRellenoCustom||'';
   b.crepaMermelada=item._crepaMermelada||false;b.postProduct=item._postProduct||'';
   b.postFmt=item._postFmt||'';b.postFmtLabel=item._postFmtLabel||'';b.cupcakeSabor=item._cupcakeSabor||'';
-  b.miniProduct=item._miniProduct||'';b.miniVariant=item._miniVariant||'';b.panDesc=item._panDesc||'';b.roscaTipo=item._roscaTipo||'';b.roscaRelleno=item._roscaRelleno||'';b.roscaTam=item._roscaTam||'';
+  b.navProd=item._navProd||(item._cat==='navideno'?'rollo':'');b.miniProduct=item._miniProduct||'';b.miniVariant=item._miniVariant||'';b.panDesc=item._panDesc||'';b.roscaTipo=item._roscaTipo||'';b.roscaRelleno=item._roscaRelleno||'';b.roscaTam=item._roscaTam||'';
   b.adicionales=item._adicionales||{};b.otrosAdicionales=Array.isArray(item._otrosAdicionales)?item._otrosAdicionales.map(o=>({...o})):[];b.mensaje=item._mensaje||'';b.tema=item._tema||'';
   b.colores=Array.isArray(item._colores)?item._colores.map(function(c){return{...c};}):[];
   b.fondantDesc=item._fondantDesc||'';b.floresDesc=item._floresDesc||'';
@@ -1294,7 +1294,7 @@ function bReset(){
      comboSabores:[],
      cremaBase:'',rellenosGratis:[],rellenosCosto:{},rellenoFruta:'',rellenoCustom:'',
      postProduct:'',postFmt:'',postFmtLabel:'',cupcakeSabor:'',
-     miniProduct:'',miniVariant:'',panDesc:'',roscaTipo:'',roscaRelleno:'',roscaTam:'',
+     navProd:'',miniProduct:'',miniVariant:'',panDesc:'',roscaTipo:'',roscaRelleno:'',roscaTam:'',
      mensaje:'',tema:'',colores:[],alergias:'',notas:'',fondantDesc:'',floresDesc:'',photos:[],azucarPhotos:[],azucarPos:[],
      qty:1,nota:'',photo:null};
 }
@@ -1356,13 +1356,22 @@ function renderBuilder(){
     <div style="display:${b.cat==='pastel'||b.cat==='navideno'?'block':'none'}">
       <!-- Navideños: Rollos -->
       ${b.cat==='navideno'?`
-      <div class="step-header"><div class="step-num">1</div><div class="step-title">Rollo navideño · Sabor del pan</div></div>
+      <div class="step-header"><div class="step-num">1</div><div class="step-title">Producto navideño</div></div>
+      <div class="sabor-grid" style="margin-bottom:0.5rem">
+        ${[['rollo','🎄','Rollo Navideño',''],['bol-trad','🍞','Bollitos tradicionales','Bolsa 25 pz · $120'],['bol-rell','🥐','Bollitos rellenos','Bolsa 25 pz · $230']].map(x=>`
+          <div class="sabor-card ${b.navProd===x[0]?'selected':''}" onclick="bSelNavProd('${x[0]}')">
+            <span class="sabor-icon">${x[1]}</span><div class="sabor-name">${x[2]}</div>
+            ${x[3]?`<div style="font-size:0.58rem;font-weight:700;color:var(--red);margin-top:1px">${x[3]}</div>`:''}
+          </div>`).join('')}
+      </div>
+      ${b.navProd==='rollo'?`
+      <div class="step-header"><div class="step-num">2</div><div class="step-title">Rollo · Sabor del pan</div></div>
       <div class="sabor-grid" style="margin-bottom:0.5rem">
         ${[['Red Velvet','❤️'],['Vainilla','🍦'],['Chocolate','🍫']].map(x=>`
           <div class="sabor-card ${b.sabor===x[0]?'selected':''}" onclick="bSelectSabor('${x[0]}',false)">
             <span class="sabor-icon">${x[1]}</span><div class="sabor-name">${x[0]}</div>
           </div>`).join('')}
-      </div>`:''}
+      </div>`:''}`:''}
       <div style="display:${b.cat==='navideno'?'none':'block'}">
       <!-- Paso 1: Sabor -->
       <div class="step-header"><div class="step-num">1</div><div class="step-title">Sabor</div></div>
@@ -1846,9 +1855,15 @@ function bSetVitrinaGrupo(grupo){
   b.vitrinaTam='';
   renderBuilder();
 }
-function bSetCat(cat){b.cat=cat;if(cat==='pan'&&b.qty<12)b.qty=12;b.sabor='';b.saborEspecial=false;b.fmtGrupo='';b.fmtTamano='';b.postProduct='';b.postFmt='';b.miniProduct='';b.pisosCombo='';b.pisosData=[];b.depositoCobrado=false;b.crepaFmt='';b.crepaRelleno='';b.crepaRellenoCustom='';b.crepaMermelada=false;b.comboSabores=[];b.barraSabores=[];b.vitrinaGrupo='';b.vitrinaSabor='';b.vitrinaTam='';b.roscaTipo='';b.roscaRelleno='';b.roscaTam='';renderBuilder();}
+function bSetCat(cat){b.cat=cat;b.navProd='';if(cat==='pan'&&b.qty<12)b.qty=12;b.sabor='';b.saborEspecial=false;b.fmtGrupo='';b.fmtTamano='';b.postProduct='';b.postFmt='';b.miniProduct='';b.pisosCombo='';b.pisosData=[];b.depositoCobrado=false;b.crepaFmt='';b.crepaRelleno='';b.crepaRellenoCustom='';b.crepaMermelada=false;b.comboSabores=[];b.barraSabores=[];b.vitrinaGrupo='';b.vitrinaSabor='';b.vitrinaTam='';b.roscaTipo='';b.roscaRelleno='';b.roscaTam='';renderBuilder();}
 function bRoscaTipo(t){b.roscaTipo=t;b.roscaRelleno='';b.roscaTam='';renderBuilder();}
 
+const NAV_BOLSAS={'bol-trad':{name:'Bolsa de 25 pz de Bollitos Tradicionales',precio:120},'bol-rell':{name:'Bolsa de 25 pz de Bollitos Rellenos',precio:230}};
+function bSelNavProd(id){
+  b.navProd=id;b.sabor='';b.saborEspecial=false;b.fmtGrupo='';b.fmtTamano='';b.fmtLabel='';
+  b.cremaBase='';b.rellenosGratis=[];b.rellenosCosto={};b.rellenoFruta='';b.rellenoCustom='';
+  renderBuilder();
+}
 function bSelectSabor(s,esp){
   b.sabor=s;b.saborEspecial=esp;
   b.fmtGrupo='';b.fmtTamano='';b.fmtLabel='';
@@ -2115,6 +2130,11 @@ function bAddToCart(){
       details+=`${piso}: ${pd.sabor||'—'} | Base: ${pd.crema||'—'}${rel?' | '+rel:''}\n`;
     });
     details+=`💰 Depósito bases: $${cfg.deposito} — ${b.depositoCobrado?'✅ Cobrado':'⚠️ PENDIENTE DE COBRAR'}\n`;
+  } else if(b.cat==='navideno'&&b.navProd!=='rollo'){
+    const nb=NAV_BOLSAS[b.navProd];
+    if(!nb){toast('⚠️','Elige el producto navideño');return;}
+    name=`${nb.name} ($${nb.precio})`;
+    details=`Precio de lista: $${nb.precio} por bolsa\n`;
   } else if(b.cat==='pastel'||b.cat==='navideno'){
     if(!b.sabor){toast('⚠️','Elige el sabor');return;}
     if(b.sabor==='Combinado'&&b.comboSabores.length!==2){toast('⚠️','Combinado requiere exactamente 2 sabores');return;}
@@ -2231,7 +2251,7 @@ function bAddToCart(){
     details+=`\nAdicionales: ${aStr}`;
   }
   if(b.adicionales&&b.adicionales['imp-azucar']>0){var _sp=(b.azucarPhotos||[]).findIndex(function(u,i){var q=(b.azucarPos||[])[i];return !(q&&(q.p||q.n));});if(_sp>=0){toast('⚠️','Indica en qué parte del pastel va la impresión de azúcar');abrirPosAzucar(_sp);return;}}
-  const item={name,qty:b.qty,details:details.trim(),photo:b.photo||null,_cat:b.cat,_sabor:b.sabor,_saborEspecial:b.saborEspecial,_fmtGrupo:b.fmtGrupo,_fmtTamano:b.fmtTamano,_fmtLabel:b.fmtLabel,_pisosCombo:b.pisosCombo,_pisosData:[...b.pisosData],_comboSabores:[...b.comboSabores],_barraSabores:[...(b.barraSabores||[])],_cremaBase:b.cremaBase,_rellenosGratis:[...b.rellenosGratis],_rellenosCosto:{...b.rellenosCosto},_rellenoFruta:b.rellenoFruta,_rellenoCustom:b.rellenoCustom,_crepaFmt:b.crepaFmt,_crepaRelleno:b.crepaRelleno,_crepaRellenoCustom:b.crepaRellenoCustom,_crepaMermelada:b.crepaMermelada,_postProduct:b.postProduct,_roscaTipo:b.roscaTipo,_roscaRelleno:b.roscaRelleno,_roscaTam:b.roscaTam,_postFmt:b.postFmt,_postFmtLabel:b.postFmtLabel,_cupcakeSabor:b.cupcakeSabor,_miniProduct:b.miniProduct,_miniVariant:b.miniVariant,_panDesc:b.panDesc,_adicionales:{...b.adicionales},_otrosAdicionales:(b.otrosAdicionales||[]).map(o=>({...o})),_mensaje:b.mensaje,_tema:b.tema,_fondantDesc:b.fondantDesc,_floresDesc:b.floresDesc,_colores:Array.isArray(b.colores)?b.colores.map(function(c){return{...c};}):[],_alergias:b.alergias,_notas:b.notas,_depositoCobrado:b.depositoCobrado,_doblePan:b.doblePan,photos:Array.isArray(b.photos)?[...b.photos]:[],azucarPhotos:Array.isArray(b.azucarPhotos)?[...b.azucarPhotos]:[],azucarPos:Array.isArray(b.azucarPos)?[...b.azucarPos]:[]};
+  const item={name,qty:b.qty,details:details.trim(),photo:b.photo||null,_cat:b.cat,_sabor:b.sabor,_saborEspecial:b.saborEspecial,_fmtGrupo:b.fmtGrupo,_fmtTamano:b.fmtTamano,_fmtLabel:b.fmtLabel,_pisosCombo:b.pisosCombo,_pisosData:[...b.pisosData],_comboSabores:[...b.comboSabores],_barraSabores:[...(b.barraSabores||[])],_cremaBase:b.cremaBase,_rellenosGratis:[...b.rellenosGratis],_rellenosCosto:{...b.rellenosCosto},_rellenoFruta:b.rellenoFruta,_rellenoCustom:b.rellenoCustom,_crepaFmt:b.crepaFmt,_crepaRelleno:b.crepaRelleno,_crepaRellenoCustom:b.crepaRellenoCustom,_crepaMermelada:b.crepaMermelada,_postProduct:b.postProduct,_roscaTipo:b.roscaTipo,_roscaRelleno:b.roscaRelleno,_roscaTam:b.roscaTam,_postFmt:b.postFmt,_postFmtLabel:b.postFmtLabel,_cupcakeSabor:b.cupcakeSabor,_navProd:b.navProd,_miniProduct:b.miniProduct,_miniVariant:b.miniVariant,_panDesc:b.panDesc,_adicionales:{...b.adicionales},_otrosAdicionales:(b.otrosAdicionales||[]).map(o=>({...o})),_mensaje:b.mensaje,_tema:b.tema,_fondantDesc:b.fondantDesc,_floresDesc:b.floresDesc,_colores:Array.isArray(b.colores)?b.colores.map(function(c){return{...c};}):[],_alergias:b.alergias,_notas:b.notas,_depositoCobrado:b.depositoCobrado,_doblePan:b.doblePan,photos:Array.isArray(b.photos)?[...b.photos]:[],azucarPhotos:Array.isArray(b.azucarPhotos)?[...b.azucarPhotos]:[],azucarPos:Array.isArray(b.azucarPos)?[...b.azucarPos]:[]};
 
   if(replacingProductIndex!==null){
     const idx=replacingProductIndex;
