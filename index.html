@@ -2941,6 +2941,18 @@ function fechaPedidoToYMD(fechaPedido){
   if(parts.length!==3)return'';
   return parts[2]+'-'+parts[1].padStart(2,'0')+'-'+parts[0].padStart(2,'0');
 }
+function alertaPedido(o){
+  if(o.status==='Entregado')return '';
+  var av=[];
+  var tot=parseFloat(o.total)||0,ant=parseFloat(o.anticipo)||0;
+  if(tot>0&&ant<tot*0.5)av.push('Anticipo menor al 50% ($'+ant.toFixed(2)+' de $'+tot.toFixed(2)+')');
+  var fp=fechaPedidoToYMD(o.fechaPedido);
+  if(fp&&o.fechaEntrega){
+    var dias=Math.round((new Date(o.fechaEntrega+'T00:00:00')-new Date(fp+'T00:00:00'))/86400000);
+    if(dias>90)av.push('Capturado '+dias+' días antes de la entrega');
+  }
+  return av.length?'<div style="background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;font-size:.75rem;font-weight:700;padding:6px 10px;border-radius:8px;margin:6px 8px 0">⚠️ Confirmar antes de preparar: '+av.join(' · ')+'</div>':'';
+}
 let resumenPeriodoDesbloqueado=false;
 let periodoActivo='semana';
 function abrirResumenPeriodo(){
@@ -3325,6 +3337,7 @@ function renderOrdersList(visOrders){
     return`<div class="order-card${isToday?' urgente':''}${isDelivered?' delivered':''}${isRealizado?' realizado':''}">
       ${legacyPhotos.length?'<div class="oc-imgs">'+legacyPhotos.map(function(u,i){return '<img class="oc-img-thumb" src="'+u+'" onclick="openImgModal(this.src,\'Foto '+(i+1)+'\')" onerror="this.style.display=\'none\'" alt="Foto">';}).join('')+'</div>':''}
       <div class="oc-header"><div><div class="oc-folio">Folio ${folio}${showTag?`<span class="oc-suc-tag">${o.sucursal}</span>`:''}</div><div class="oc-client">${o.cliente}${o.telefono?' · '+o.telefono:''}</div>${waBotonesPedido(o)}</div></div>
+      ${alertaPedido(o)}
       <div class="oc-body">
         ${(function(){var prods=o.productos||"";var adic=o.adicionales||"";var text=(prods+" "+adic).toLowerCase();var badges='';
           if(text.includes("fondant")){var m=prods.match(/(?:🎭|🧸) Fondant: ([^\n|]+)/);badges+='<div class="oc-fondant-badge">🧸 FONDANT!'+(m?' · '+m[1].trim():'')+'</div>';}
